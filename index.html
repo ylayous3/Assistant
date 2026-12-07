@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Organizer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#dff1f7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<title>My Organizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, quick, peer-level personal tool
+   IDEA: a pocket field notebook with a tile dashboard
+   PICTURE: the live tile grid itself
+   COLOUR and TYPE: ice ground, ink, hot pink accent; Space Grotesk + Inter
+   LAYOUT: command bar, 2-col tiles, bottom tab bar, sheets for editing */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f3f8);--card:light-dark(#fff,#0d3242);--line:light-dark(#c3dde6,#1b4a5c);--mut:light-dark(#4d6b77,#8fb2bf);--pink:#ff2e7e;--deep:light-dark(#06222e,#e4f3f8);--on-deep:light-dark(#e4f3f8,#06222e);--ok:#14a06b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2.5px solid var(--pink);outline-offset:1px}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-decoration:none}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 110px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px}
+.top h1{font-size:32px}.top p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.gear{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card)}
+.mode{font-size:13px;color:var(--mut);margin:-6px 0 12px}
+.cmd{background:var(--deep);color:var(--on-deep);border-radius:22px;padding:14px;display:grid;gap:10px}
+.cmd textarea{background:transparent;border:1.5px solid color-mix(in srgb,var(--on-deep) 30%,transparent);color:var(--on-deep);min-height:64px;resize:none}
+.cmd textarea::placeholder{color:color-mix(in srgb,var(--on-deep) 60%,transparent)}
+.cmdrow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;opacity:.9}
+.btn{min-height:44px;padding:0 18px;border-radius:14px;background:var(--pink);color:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.btn[disabled]{opacity:.5}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.tile{background:var(--card);border-radius:22px;padding:16px;min-height:150px;display:flex;flex-direction:column;gap:6px;text-align:left;position:relative}
+.tile h3{font-size:19px;display:flex;align-items:center;gap:8px}
+.tile .big{font:700 34px/1 "Space Grotesk",sans-serif;margin-top:auto}
+.tile .sub{font-size:13px;color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.tile.pink{background:var(--pink);color:#fff}.tile.pink .sub{color:#ffe3ee}.tile.pink .badge{background:#06222e}
+.tile.deep{background:var(--deep);color:var(--on-deep)}.tile.deep .sub{color:color-mix(in srgb,var(--on-deep) 70%,transparent)}
+.tile.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:space-between}
+.badge{position:absolute;top:14px;right:14px;background:var(--pink);color:#fff;border-radius:99px;font-size:12px;font-weight:600;padding:2px 9px}
+</style>
+<div class="wrap">
+<div id="view"><p style="color:var(--mut)">Loading your organizer…</p></div>
+</div>
+
+<style>
+.vh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px;flex-wrap:wrap}
+.vh h2{font-size:30px}
+.add{display:flex;gap:8px;margin-bottom:14px}.add input{flex:1}
+.list{display:grid;gap:8px}
+.row{background:var(--card);border-radius:16px;display:flex;align-items:flex-start;gap:4px;padding:6px 8px 6px 4px}
+.chk{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.chk span{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--pink);display:grid;place-items:center}
+.done .chk span{background:var(--ok);border-color:var(--ok);color:#fff}
+.done .rt{text-decoration:line-through;color:var(--mut)}
+.rb{flex:1;text-align:left;padding:9px 4px;display:grid;gap:3px}
+.rt{font-weight:600;overflow-wrap:anywhere}
+.rn{font-size:13px;color:var(--mut);white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:color-mix(in srgb,var(--pink) 14%,transparent);color:var(--ink);white-space:nowrap}
+.chip.late{background:var(--pink);color:#fff}.chip.ok{background:color-mix(in srgb,var(--ok) 20%,transparent)}
+.sec{font:600 13px Inter;color:var(--mut);margin:20px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.empty{background:var(--card);border-radius:16px;padding:18px;color:var(--mut);font-size:14px}
+.thumb{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;margin:6px 4px 6px 8px;background:var(--line)}
+.amt{font:700 17px "Space Grotesk";white-space:nowrap;padding:12px 8px}
+.cal{background:var(--card);border-radius:20px;padding:10px}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.cg b{font-size:12px;color:var(--mut);padding:6px 0;font-weight:600}
+.cd{min-height:48px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:6px;font-size:15px}
+.cd.o{opacity:.35}.cd.t{color:var(--pink);font-weight:700}.cd.s{background:var(--deep);color:var(--on-deep)}
+.dots{display:flex;gap:3px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--pink)}.dots i.r{background:var(--mut)}
+.cnav{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 8px}
+.cnav h3{font-size:18px}.cnav button{width:44px;height:44px;border-radius:12px;font-size:22px}
+.steps{padding-left:20px;display:grid;gap:8px;font-size:15px}.steps code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:10px;margin-bottom:12px}
+.card h3{font-size:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card);border-radius:12px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+</style>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mut);text-decoration:none;padding:6px 0;min-height:48px}
+.nav a.on{color:var(--pink)}
+.veil{position:fixed;inset:0;background:rgb(3 20 28/.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h2{font-size:24px}
+.sheet label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.rems{display:grid;gap:8px}.rem{display:flex;gap:6px}.rem button{width:44px;flex:none;border-radius:12px;background:var(--card);font-size:20px}
+.pre{display:flex;flex-wrap:wrap;gap:6px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:4px}
+.photo{width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--card)}
+.note{font-size:13px;color:var(--mut)}
+.toggle{display:flex!important;grid-auto-flow:column;align-items:center;gap:10px!important;font-size:15px!important;color:var(--ink)!important}
+.toggle input{width:22px;height:22px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--deep);color:var(--on-deep);padding:10px 14px;border-radius:14px;z-index:30;display:flex;gap:12px;align-items:center;font-size:14px;max-width:92vw;box-shadow:0 8px 24px rgb(0 0 0/.25)}
+.toast button{color:var(--pink);font-weight:700;min-height:36px}
+.pv{background:var(--card);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:flex-start}
+.pv input{width:22px;height:22px;flex:none;margin-top:2px}
+</style>
+<nav class="nav" id="nav"></nav>
+<div id="sheet"></div>
+<div id="toast"></div>
+<input type="file" id="fileExp" accept="image/*" hidden>
+<input type="file" id="fileCon" accept="image/*" hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',tasks:'M4 4h16v16H4z M8 12l3 3 5-6',bell:'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0',cal:'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',rec:'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6 M9 16h3',con:'M3 6h18v12H3z M8.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M5.5 16.5c.6-1.4 1.7-2 3-2s2.4.6 3 2 M14 10h4 M14 14h4',gear:'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1L7 17 M17 7l2.1-2.1',phone:'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M11 18h2',cam:'M4 8h4l2-3h4l2 3h4v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',plus:'M12 5v14 M5 12h14',mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3',check:'M6 12l4 4 8-9'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24"><path d="${P[k]}"/></svg>`;
+const DEF={apiKey:'',model:'claude-haiku-5-5',cards:[],calendar:'Calendar',list:'Reminders',shortcut:'Organizer Sync',night:'20:00',morning:'07:00',dflt:'09:00'};
+const CC=[['company','Company Name'],['type','Type (Owner/GC/MC/Engineer)'],['address','Address'],['name','Contact Name'],['title','Title/Role'],['phone','Phone'],['email','Email'],['website','Website'],['notes','Notes'],['jobs','Jobs']];
+const TYPES=['','Owner','GC','MC','Engineer','Other'];
+const S={items:[],settings:{...DEF},mode:'loading',view:'home',sel:null,month:null,showDone:false};
+let idb=null;const urls={};
+
+/* ---------- dates ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dts=d=>ds(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+const pd=s=>{if(!s)return null;const[a,b='00:00']=String(s).split('T');const[y,m,d]=a.split('-').map(Number);const[h,mi]=(b||'0:0').split(':').map(Number);if(!y||!m||!d)return null;const r=new Date(y,m-1,d,h||0,mi||0);return isNaN(r)?null:r};
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addD=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r};
+const fD=d=>d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const fT=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const fDT=d=>fD(d)+', '+fT(d);
+const scD=d=>d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const money=n=>(+n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const at=(d,hm)=>{const[h,m]=hm.split(':').map(Number);const r=sod(d);r.setHours(h,m);return r};
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function dueOf(t){if(!t)return null;const now=new Date(),floor=addD(sod(now),-60);let d=null,y=null,m=String(t).match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if(m){y=m[3]?+m[3]:null;if(y&&y<100)y+=2000;d=new Date(y||now.getFullYear(),+m[1]-1,+m[2])}
+  else{m=String(t).match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*(\d{4}))?/i);if(m){y=m[3]?+m[3]:null;d=new Date(y||now.getFullYear(),MON.indexOf(m[1].toLowerCase()),+m[2])}}
+  if(!d||isNaN(d))return null;if(!y&&d<floor)d.setFullYear(d.getFullYear()+1);return d}
+const rems=i=>(i.reminders||[]).map(pd).filter(Boolean).sort((a,b)=>a-b);
+const nextRem=i=>rems(i).find(r=>r>new Date());
+
+/* ---------- storage ---------- */
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const kind=k=>S.items.filter(i=>i.kind===k);
+const qs={};
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const os=(n,m='readonly')=>idb.transaction(n,m).objectStore(n);
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('organizer',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items');d.createObjectStore('photos')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function loadAll(){const keys=await rq(os('items').getAllKeys()),vals=await rq(os('items').getAll());S.items=[];
+  keys.forEach((k,n)=>{if(k==='settings')S.settings={...DEF,...vals[n]};else S.items.push({...vals[n],id:k})})}
+function persist(id,body){if(!idb)return Promise.resolve();qs[id]=(qs[id]||Promise.resolve()).then(()=>rq(os('items','readwrite').put(body,id))).catch(()=>toast('Couldn’t save on this phone'));return qs[id]}
+function put(id,data){const body=JSON.parse(JSON.stringify(data));delete body.id;body.updatedAt=Date.now();
+  if(id==='settings')S.settings={...DEF,...body};else{const k=S.items.findIndex(x=>x.id===id);const v={...body,id};if(k<0)S.items.push(v);else S.items[k]=v}
+  render();return persist(id,body)}
+function del(id){const it=get(id);S.items=S.items.filter(x=>x.id!==id);render();if(!idb)return;qs[id]=(qs[id]||Promise.resolve()).then(()=>rq(os('items','readwrite').delete(id))).catch(()=>toast('Couldn’t delete'));if(it&&it.photoKey)rq(os('photos','readwrite').delete(it.photoKey)).catch(()=>{})}
+async function photoURL(k){if(urls[k])return urls[k];if(!idb)return '';const b=await rq(os('photos').get(k));if(!b)return '';return urls[k]=URL.createObjectURL(b)}
+function hydrate(){for(const im of document.querySelectorAll('img[data-pk]:not([src])'))photoURL(im.dataset.pk).then(u=>{if(u)im.src=u})}
+const imgTag=(i,cls,alt)=>i._preview?`<img class="${cls}" src="${esc(i._preview)}" alt="${alt}">`:i.photoKey?`<img class="${cls}" data-pk="${esc(i.photoKey)}" alt="${alt}">`:'';
+const get=id=>S.items.find(x=>x.id===id);
+
+/* ---------- ui helpers ---------- */
+let tt;function toast(msg,label,fn){const t=$('#toast');t.innerHTML=`<div class="toast"><span>${esc(msg)}</span>${label?`<button id="tA">${esc(label)}</button>`:''}</div>`;if(fn)$('#tA').onclick=()=>{t.innerHTML='';fn()};clearTimeout(tt);tt=setTimeout(()=>t.innerHTML='',label?7000:3000)}
+function sheet(html){$('#sheet').innerHTML=`<div class="veil" id="veil"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;hydrate();$('#veil').onclick=e=>{if(e.target.id==='veil')close()}}
+function close(){$('#sheet').innerHTML=''}
+const pj=t=>{const s=String(t||'');const m=s.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:s)};
+
+/* ---------- views ---------- */
+const NAV=[['home','Home','home'],['tasks','Tasks','tasks'],['reminders','Reminders','bell'],['calendar','Calendar','cal'],['expenses','Expenses','rec'],['contacts','Contacts','con']];
+function render(){
+  const a=document.activeElement,aid=a&&a.id&&a.closest('#view')?a.id:null,av=aid?a.value:null;
+  $('#nav').innerHTML=NAV.map(([k,l,i])=>`<a href="#${k}" class="${S.view===k?'on':''}">${ic(i)}${l}</a>`).join('');
+  const v={home:vHome,tasks:vTasks,reminders:vRem,calendar:vCal,expenses:vExp,contacts:vCon,setup:vSetup}[S.view]||vHome;
+  $('#view').innerHTML=v();hydrate();
+  if(aid){const n=document.getElementById(aid);if(n){n.value=av;n.focus()}}
+}
+const modeNote=()=>'';const hasAI=()=>!!S.settings.apiKey;
+
+function vHome(){
+  const now=new Date(),act=kind('task').filter(t=>!t.done).sort((a,b)=>a.createdAt-b.createdAt);
+  const remList=S.items.filter(i=>!i.done&&nextRem(i)).sort((a,b)=>nextRem(a)-nextRem(b));
+  const evs=kind('event').filter(e=>(pd(e.end)||pd(e.start))>=now).sort((a,b)=>pd(a.start)-pd(b.start));
+  const mo=kind('expense').filter(e=>{const d=pd(e.date);return d&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+  const pend=payload().out.length;
+  const h=now.getHours(),hi=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  return `<div class="top"><div><h1>${hi}</h1><p>${esc(now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))}</p></div><a class="gear" href="#setup" aria-label="Settings and setup">${ic('gear')}</a></div>${hasAI()?'':'<p class="mode">Add your Claude API key in <a href="#setup" style="color:var(--pink);font-weight:600">Settings</a> to turn on smart commands and receipt and card reading.</p>'}
+  <form class="cmd" id="cmdF"><textarea id="cmd" rows="2" placeholder="Tell me what to do… e.g. remind me tomorrow to email Timmy about marketing"></textarea>
+  <div class="cmdrow"><span>${ic('mic')} Tap the keyboard mic to talk</span><button class="btn" id="cmdGo" type="submit">Add</button></div></form>
+  <div class="tiles">
+   <a class="tile pink" href="#tasks">${act.length?`<span class="badge">${act.length}</span>`:''}<h3>${ic('tasks')}Tasks</h3><div class="sub">${act.slice(0,3).map(t=>esc(t.title)).join('<br>')||'Nothing on your list'}</div></a>
+   <a class="tile deep" href="#reminders"><h3>${ic('bell')}Reminders</h3><div class="sub">${remList[0]?esc(remList[0].title):'No reminders set'}</div><div class="big" style="font-size:20px">${remList[0]?esc(fDT(nextRem(remList[0]))):''}</div></a>
+   <a class="tile" href="#calendar"><h3>${ic('cal')}Calendar</h3><div class="sub">${evs[0]?esc(evs[0].title):'Nothing coming up'}</div><div class="big" style="font-size:20px">${evs[0]?esc(evs[0].allDay?fD(pd(evs[0].start)):fDT(pd(evs[0].start))):''}</div></a>
+   <a class="tile" href="#expenses"><h3>${ic('rec')}Expenses</h3><div class="sub">This month · ${mo.length} receipt${mo.length===1?'':'s'}</div><div class="big">${money(mo.reduce((s,e)=>s+(+e.amount||0),0))}</div></a>
+   <a class="tile" href="#contacts"><h3>${ic('con')}Contacts</h3><div class="sub">Scanned business cards</div><div class="big">${kind('contact').length}</div></a>
+   <button class="tile ${pend?'pink':''}" data-act="sync"><h3>${ic('phone')}Send to iPhone</h3><div class="sub">${pend?'Reminders and events waiting to go to iOS Reminders and Outlook':'Everything is sent'}</div><div class="big">${pend}</div></button>
+   <button class="tile wide" data-act="snapExp"><h3>${ic('cam')}Snap a receipt</h3>${ic('plus')}</button>
+   <button class="tile wide" data-act="snapCon"><h3>${ic('cam')}Scan a business card</h3>${ic('plus')}</button>
+  </div>`}
+
+function chips(i){const c=[];const d=i.kind==='task'?dueOf(i.notes):null;
+  if(d&&!i.done){const late=d<sod(new Date());c.push(`<span class="chip ${late?'late':''}">Due ${esc(d.toLocaleDateString('en-US',{month:'short',day:'numeric'}))}</span>`)}
+  const n=nextRem(i);if(n&&!i.done)c.push(`<span class="chip">${ic('bell').replace('class="i"','class="i" style="width:12px;height:12px;vertical-align:-1px"')} ${esc(fDT(n))}</span>`);
+  if(i.done&&i.completedAt)c.push(`<span class="chip ok">Done ${esc(new Date(i.completedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}</span>`);
+  return c.length?`<div class="chips">${c.join('')}</div>`:''}
+const taskRow=t=>`<div class="row ${t.done?'done':''}"><button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="${t.done?'Mark not done':'Mark complete'}"><span>${t.done?ic('check').replace('class="i"','class="i" style="width:16px;height:16px"'):''}</span></button><button class="rb" data-act="editTask" data-id="${esc(t.id)}"><span class="rt">${esc(t.title)}</span>${t.notes?`<span class="rn">${esc(t.notes)}</span>`:''}${chips(t)}</button></div>`;
+function vTasks(){
+  const all=kind('task'),act=all.filter(t=>!t.done).sort((a,b)=>a.createdAt-b.createdAt),dn=all.filter(t=>t.done).sort((a,b)=>(b.completedAt||0)-(a.completedAt||0));
+  return `<div class="vh"><h2>Tasks</h2><span class="note">${act.length} active</span></div>${modeNote()}
+  <form class="add" id="addF"><input id="addT" placeholder="Add a task" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+  <div class="list">${act.map(taskRow).join('')||'<div class="empty">No active tasks. Add one above or from the Home command box.</div>'}</div>
+  <div class="sec"><span>Completed (${dn.length})</span>${dn.length?`<button class="btn ghost sm" data-act="showDone">${S.showDone?'Hide':'Show'}</button>`:''}</div>
+  ${S.showDone?`<div class="list">${dn.map(taskRow).join('')}</div>`:''}`}
+
+function vRem(){
+  const now=new Date(),w=S.items.filter(i=>(i.kind==='task'||i.kind==='event')&&(i.reminders||[]).length);
+  const up=w.filter(i=>!i.done&&nextRem(i)).sort((a,b)=>nextRem(a)-nextRem(b)),past=w.filter(i=>i.done||!nextRem(i));
+  const pend=payload().out.length;
+  const row=i=>{const rs=rems(i);return `<div class="row ${i.done?'done':''}"><button class="rb" style="padding-left:12px" data-act="${i.kind==='event'?'editEvent':'editTask'}" data-id="${esc(i.id)}"><span class="rt">${esc(i.title)}</span>${i.kind==='event'?`<span class="rn">Event · ${esc(i.allDay?fD(pd(i.start)):fDT(pd(i.start)))}</span>`:''}<div class="chips">${rs.map(r=>`<span class="chip ${r<now?'':(i.sent||[]).includes(dts(r))?'ok':''}">${esc(fDT(r))}</span>`).join('')}</div></button></div>`};
+  return `<div class="vh"><h2>Reminders</h2><button class="btn sm" data-act="sync">${ic('phone')}Send to iPhone${pend?` (${pend})`:''}</button></div>${modeNote()}
+  <p class="note">Green times have been sent to iOS Reminders. Pink ones are waiting, tap Send to iPhone.</p>
+  <div class="sec"><span>Upcoming</span><button class="btn ghost sm" data-act="newTaskRem">${ic('plus')}New reminder</button></div>
+  <div class="list">${up.map(row).join('')||'<div class="empty">No upcoming reminders. Try “remind me Friday at 3 to call the GC” on Home.</div>'}</div>
+  ${past.length?`<div class="sec"><span>Past</span></div><div class="list">${past.slice(0,30).map(row).join('')}</div>`:''}`}
+
+function calMap(){const m={};const add=(k,o)=>(m[k]=m[k]||[]).push(o);
+  for(const e of kind('event')){const s=pd(e.start);if(!s)continue;const en=pd(e.end)||s;for(let d=sod(s),n=0;d<=en&&n<60;d=addD(d,1),n++)add(ds(d),{t:'e',i:e,d:s})}
+  for(const t of kind('task')){if(t.done)continue;for(const r of rems(t))add(ds(r),{t:'r',i:t,d:r});const du=dueOf(t.notes);if(du)add(ds(du),{t:'d',i:t,d:du})}
+  for(const k in m)m[k].sort((a,b)=>a.d-b.d);return m}
+function vCal(){
+  const now=new Date();S.sel=S.sel||ds(now);S.month=S.month||new Date(now.getFullYear(),now.getMonth(),1);
+  const mp=calMap(),f=S.month,st=addD(f,-f.getDay()),cells=[];
+  for(let k=0;k<42;k++){const d=addD(st,k),key=ds(d),e=mp[key]||[];cells.push(`<button class="cd ${d.getMonth()!==f.getMonth()?'o':''} ${key===ds(now)?'t':''} ${key===S.sel?'s':''}" data-act="day" data-d="${key}">${d.getDate()}<span class="dots">${e.slice(0,3).map(x=>`<i class="${x.t==='e'?'':'r'}"></i>`).join('')}</span></button>`)}
+  const day=mp[S.sel]||[],sd=pd(S.sel);
+  return `<div class="vh"><h2>Calendar</h2><button class="btn sm" data-act="newEvent">${ic('plus')}Event</button></div>${modeNote()}
+  <div class="cal"><div class="cnav"><button data-act="mon" data-n="-1" aria-label="Previous month">‹</button><h3>${esc(f.toLocaleDateString('en-US',{month:'long',year:'numeric'}))}</h3><button data-act="mon" data-n="1" aria-label="Next month">›</button></div>
+  <div class="cg">${'SMTWTFS'.split('').map(c=>`<b>${c}</b>`).join('')}${cells.join('')}</div></div>
+  <div class="sec"><span>${esc(sd.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))}</span></div>
+  <div class="list">${day.map(x=>`<div class="row"><button class="rb" style="padding-left:12px" data-act="${x.t==='e'?'editEvent':'editTask'}" data-id="${esc(x.i.id)}"><span class="rt">${esc(x.i.title)}</span><span class="rn">${x.t==='e'?(x.i.allDay?'All day':esc(fT(pd(x.i.start))+(x.i.end?' – '+fT(pd(x.i.end)):'')))+(x.i.location?' · '+esc(x.i.location):''):x.t==='r'?'Reminder · '+esc(fT(x.d)):'Task due'}</span></button></div>`).join('')||'<div class="empty">Nothing on this day.</div>'}</div>
+  <p class="note" style="margin-top:14px">Shows events and tasks with a reminder or a due date in their notes. Events you add here go to your Outlook calendar when you tap Send to iPhone.</p>`}
+
+function vExp(){
+  const all=kind('expense').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.createdAt-a.createdAt);
+  const g={};for(const e of all){const k=(e.date||'').slice(0,7)||'Undated';(g[k]=g[k]||[]).push(e)}
+  return `<div class="vh"><h2>Expenses</h2><div style="display:flex;gap:8px"><button class="btn ghost sm" data-act="expCsv">Export</button><button class="btn sm" data-act="snapExp">${ic('cam')}Receipt</button></div></div>${modeNote()}
+  ${Object.keys(g).map(k=>{const d=pd(k+'-01');return `<div class="sec"><span>${esc(d?d.toLocaleDateString('en-US',{month:'long',year:'numeric'}):k)}</span><span>${money(g[k].reduce((s,e)=>s+(+e.amount||0),0))}</span></div><div class="list">${g[k].map(e=>`<button class="row" data-act="editExp" data-id="${esc(e.id)}" style="text-align:left;align-items:center">${e.photoKey?imgTag(e,'thumb',''):`<span class="thumb" style="display:grid;place-items:center">${ic('rec')}</span>`}<span class="rb"><span class="rt">${esc(e.merchant||'Receipt')}</span><span class="rn">${esc([e.date&&fD(pd(e.date)),e.card,e.occasion].filter(Boolean).join(' · '))}</span></span><span class="amt">${money(e.amount)}</span></button>`).join('')}</div>`}).join('')||'<div class="empty">No expenses yet. Tap Receipt to snap one and Claude will read the date, merchant and amount.</div>'}`}
+
+function vCon(){
+  const all=kind('contact').sort((a,b)=>b.createdAt-a.createdAt);
+  return `<div class="vh"><h2>Contacts</h2><div style="display:flex;gap:8px"><button class="btn ghost sm" data-act="conCopy">Copy for Excel</button><button class="btn sm" data-act="snapCon">${ic('cam')}Scan card</button></div></div>${modeNote()}
+  <p class="note">Columns match your contact directory. Copy for Excel pastes straight into your sheet; Export gives a CSV you can hand to Claude.</p>
+  <div class="list" style="margin-top:10px">${all.map(c=>`<button class="row" data-act="editCon" data-id="${esc(c.id)}" style="text-align:left;align-items:center">${c.photoKey?imgTag(c,'thumb',''):`<span class="thumb" style="display:grid;place-items:center">${ic('con')}</span>`}<span class="rb"><span class="rt">${esc(c.name||c.company||'Contact')}</span><span class="rn">${esc([c.title,c.company,c.type].filter(Boolean).join(' · '))}</span></span></button>`).join('')||'<div class="empty">No contacts yet. Tap Scan card and Claude fills in the table from the photo.</div>'}</div>
+  ${all.length?`<div class="sec"><span>Table</span><button class="btn ghost sm" data-act="conCsv">Export CSV</button></div><div class="scroll"><table><thead><tr>${CC.map(c=>`<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${all.map(c=>`<tr>${CC.map(([k])=>`<td>${esc(c[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}`}
+
+function vSetup(){const s=S.settings;
+  return `<div class="vh"><h2>Settings</h2><a class="btn ghost sm" href="#home">Done</a></div>
+  <form class="card" id="setF"><h3>Claude (smart commands, receipt and card reading)</h3>
+   <p class="note">Paste an API key from console.anthropic.com. It is stored only on this phone and sent only to Anthropic.</p>
+   <label>API key<input name="apiKey" type="password" autocomplete="off" value="${esc(s.apiKey)}" placeholder="sk-ant-…"></label>
+   <label>Model<select name="model"><option value="claude-haiku-5-5" ${s.model==='claude-haiku-5-5'?'selected':''}>Haiku 5.5 (fast, cheapest)</option><option value="claude-sonnet-5-5" ${s.model==='claude-sonnet-5-5'?'selected':''}>Sonnet 5.5 (smarter, a bit more)</option></select></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-act="testKey">Test key</button></div>
+   <h3 style="margin-top:10px">Preferences</h3>
+   <label>Shortcut name<input name="shortcut" value="${esc(s.shortcut)}"></label>
+   <label>iOS Reminders list<input name="list" value="${esc(s.list)}"></label>
+   <div class="two"><label>“Night before” time<input type="time" name="night" value="${esc(s.night)}"></label><label>“Morning of” time<input type="time" name="morning" value="${esc(s.morning)}"></label></div>
+   <label>Default time when none is said<input type="time" name="dflt" value="${esc(s.dflt)}"></label>
+   <label>Credit cards (one per line)<textarea name="cards" rows="4" placeholder="Amex Business&#10;Chase Sapphire">${esc((s.cards||[]).join('\n'))}</textarea></label>
+   <button class="btn" type="submit">Save settings</button></form>
+  <div class="card"><h3>Backup</h3><p class="note">Everything lives on this phone. If you delete the home screen icon, the data goes with it. Make a backup now and then and save it to Files or iCloud Drive.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="backup">Make backup</button><label class="btn ghost" style="color:var(--ink);font-size:16px">Restore backup<input type="file" id="restoreF" accept=".json,application/json" hidden></label></div></div>
+  <div class="card"><h3>iPhone Shortcut (for notifications and Outlook)</h3><p class="note">This creates real iOS Reminders (with notifications) and puts events in your Outlook calendar. Your work Outlook account has to be on under Settings › Apps › Calendar › Calendar Accounts.</p>
+  <ol class="steps"><li>Open <b>Shortcuts</b>, tap <b>+</b>, name it <code>${esc(s.shortcut)}</code>.</li>
+  <li>Add <b>Get Clipboard</b>.</li><li>Add <b>Get Dictionary from Input</b> (input: Clipboard).</li>
+  <li>Add <b>Get Dictionary Value</b>: Value for <code>items</code> in Dictionary.</li>
+  <li>Add <b>Repeat with Each</b> item in Dictionary Value.</li>
+  <li>Inside the repeat, add <b>Get Dictionary Value</b>: Value for <code>type</code> in Repeat Item.</li>
+  <li>Add <b>If</b> Dictionary Value <b>is</b> <code>reminder</code>.</li>
+  <li>Inside If: add <b>Add New Reminder</b>. Title: tap it, pick Repeat Item, choose key <code>title</code>. List: <code>${esc(s.list)}</code>. Turn on Remind Me › At a Time, date = Repeat Item key <code>due</code>. Notes: Repeat Item key <code>notes</code>.</li>
+  <li>Under <b>Otherwise</b>: add <b>Add New Event</b>. Calendar: pick your <b>Outlook</b> calendar. Title, Start Date, End Date, Location, Notes: Repeat Item keys <code>title</code>, <code>start</code>, <code>end</code>, <code>location</code>, <code>notes</code>. All Day: key <code>allDay</code>. Alert: None.</li>
+  <li>After End Repeat, add <b>Show Notification</b> “Organizer synced”.</li></ol>
+  <p class="note">If picking a key from Repeat Item isn’t offered, add a Get Dictionary Value action for each key right before the action that uses it.</p></div>
+  <div class="card"><h3>How syncing works</h3><p class="note">Tap <b>Send to iPhone</b>, then Copy, then Run. The Shortcut makes the reminders and events. Come back and tap <b>Mark as sent</b> so they aren’t sent twice.</p></div>`}
+
+async function testKey(){const k=document.querySelector('#setF [name=apiKey]');if(k&&k.value.trim()!==S.settings.apiKey)await put('settings',{...S.settings,apiKey:k.value.trim()});
+  if(!hasAI())return toast('Paste a key first');toast('Testing…');try{const t=await askClaude('Reply with the single word: ready');toast(/ready/i.test(t)?'Key works ✓':'Key works')}catch(e){toast(aiErr(e))}}
+let bk=null;
+async function backupFlow(){toast('Preparing backup…');const photos={};
+  if(idb){const keys=await rq(os('photos').getAllKeys());for(const k of keys){const b=await rq(os('photos').get(k));if(b)photos[k]=await b64(b)}}
+  const st={...S.settings};delete st.apiKey;
+  bk=JSON.stringify({app:'organizer',v:1,at:new Date().toISOString(),settings:st,items:S.items,photos});
+  sheet(`<h2>Backup ready</h2><p class="note">${S.items.length} items, ${Object.keys(photos).length} photos. Save it to Files or iCloud Drive. Your API key is not included.</p><button class="btn" id="bkB">Save backup</button><button class="btn ghost" data-act="close">Close</button>`);
+  $('#bkB').onclick=()=>save('organizer-backup-'+ds(new Date())+'.json',bk,'application/json')}
+async function restore(file){try{const j=JSON.parse(await file.text());if(j.app!=='organizer'||!Array.isArray(j.items))throw 0;
+  for(const[k,v]of Object.entries(j.photos||{})){const bin=atob(v),u=new Uint8Array(bin.length);for(let n=0;n<bin.length;n++)u[n]=bin.charCodeAt(n);if(idb)await rq(os('photos','readwrite').put(new Blob([u],{type:'image/jpeg'}),k))}
+  for(const it of j.items){if(it&&it.id)await put(it.id,it)}
+  await put('settings',{...S.settings,...(j.settings||{}),apiKey:S.settings.apiKey});toast(`Restored ${j.items.length} items`)}catch(e){toast('That file isn’t an organizer backup')}}
+
+/* ---------- editors ---------- */
+function remBlock(list){return `<label>Reminders</label><div class="rems" id="rems">${(list||[]).map(r=>remRow(r)).join('')}</div><div class="pre" id="pre"></div>`}
+const remRow=v=>`<div class="rem"><input type="datetime-local" name="rem" value="${esc(v||'')}"><button type="button" data-act="rmRem" aria-label="Remove reminder">×</button></div>`;
+function addRem(v){$('#rems').insertAdjacentHTML('beforeend',remRow(v))}
+function presets(isEvent){const p=$('#pre');const now=new Date(),s=S.settings;
+  const opts=isEvent?[['Night before',()=>{const d=pd($('[name=start]').value);return d&&at(addD(d,-1),s.night)}],['Morning of',()=>{const d=pd($('[name=start]').value);return d&&at(d,s.morning)}],['1 hr before',()=>{const d=pd($('[name=start]').value);return d&&new Date(d.getTime()-3600e3)}],['1 day before',()=>{const d=pd($('[name=start]').value);return d&&addD(d,-1)}]]
+   :[['Tonight',()=>at(now,s.night)],['Tomorrow AM',()=>at(addD(now,1),s.morning)],['Tomorrow '+fT(at(now,s.dflt)),()=>at(addD(now,1),s.dflt)],['Next Monday',()=>at(addD(now,((8-now.getDay())%7)||7),s.dflt)],['Custom',()=>null]];
+  p.innerHTML=opts.map((o,k)=>`<button type="button" class="btn ghost sm" data-k="${k}">+ ${esc(o[0])}</button>`).join('');
+  p.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const d=opts[+b.dataset.k][1]();if(d===false||(d===null&&isEvent))return toast('Set the start time first');addRem(d?dts(d):dts(at(addD(now,1),s.dflt)))}}
+const readRems=()=>[...document.querySelectorAll('#rems [name=rem]')].map(x=>x.value).filter(v=>pd(v)).sort();
+
+function editTask(id,preset){const t=id?get(id):{title:'',notes:'',reminders:preset||[]};
+  sheet(`<form id="edF" style="display:grid;gap:12px"><h2>${id?'Edit task':'New task'}</h2>
+  <label>Task<input name="title" value="${esc(t.title)}" required></label>
+  <label>Notes<textarea name="notes" rows="4" placeholder="Details. Put a due date here like “Due 12/15” and it shows on the list.">${esc(t.notes)}</textarea></label>
+  ${remBlock(t.reminders)}
+  <div class="acts">${id?`<button type="button" class="btn ghost" data-act="delItem" data-id="${esc(id)}">Delete</button>`:'<span></span>'}<div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save</button></div></div></form>`);
+  presets(false);
+  $('#edF').onsubmit=e=>{e.preventDefault();const f=e.target;const title=f.title.value.trim();if(!title)return;
+    const v={...(id?t:{kind:'task',done:false,createdAt:Date.now()}),title,notes:f.notes.value.trim(),reminders:readRems()};put(id||nid(),v);close();toast('Saved')}}
+
+function editEvent(id,dayKey){const now=new Date();const base=dayKey?at(pd(dayKey),S.settings.dflt):at(addD(now,1),S.settings.dflt);
+  const e=id?get(id):{title:'',start:dts(base),end:dts(new Date(base.getTime()+3600e3)),allDay:false,location:'',notes:'',reminders:[]};
+  sheet(`<form id="edF" style="display:grid;gap:12px"><h2>${id?'Edit event':'New event'}</h2>
+  <label>Title<input name="title" value="${esc(e.title)}" required></label>
+  <label class="toggle"><input type="checkbox" name="allDay" ${e.allDay?'checked':''}> All day</label>
+  <div class="two"><label>Starts<input type="datetime-local" name="start" value="${esc(e.start)}" required></label><label>Ends<input type="datetime-local" name="end" value="${esc(e.end||'')}"></label></div>
+  <label>Location<input name="location" value="${esc(e.location)}"></label>
+  <label>Notes<textarea name="notes" rows="3">${esc(e.notes)}</textarea></label>
+  ${remBlock(e.reminders)}
+  ${id?`<button type="button" class="btn ghost sm" data-act="ics" data-id="${esc(id)}">Download .ics (backup way into Outlook)</button>`:''}
+  <div class="acts">${id?`<button type="button" class="btn ghost" data-act="delItem" data-id="${esc(id)}">Delete</button>`:'<span></span>'}<div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save</button></div></div></form>`);
+  presets(true);
+  $('[name=start]').onchange=ev=>{const s=pd(ev.target.value),en=$('[name=end]');if(s&&(!pd(en.value)||pd(en.value)<=s))en.value=dts(new Date(s.getTime()+3600e3))};
+  $('#edF').onsubmit=ev=>{ev.preventDefault();const f=ev.target;const title=f.title.value.trim();if(!title||!pd(f.start.value))return;
+    let end=f.end.value;if(pd(end)&&pd(end)<pd(f.start.value))end=f.start.value;
+    const v={...(id?e:{kind:'event',createdAt:Date.now()}),title,start:f.start.value,end,allDay:f.allDay.checked,location:f.location.value.trim(),notes:f.notes.value.trim(),reminders:readRems()};put(id||nid(),v);close();toast('Saved')}}
+
+function cardSelect(val){const cards=S.settings.cards||[];const has=!val||cards.includes(val);
+  return `<label>Card used<select name="card"><option value="">Choose…</option>${cards.map(c=>`<option ${c===val?'selected':''}>${esc(c)}</option>`).join('')}${has?'':`<option selected>${esc(val)}</option>`}<option value="__new">+ Add a card…</option></select></label><input name="newCard" placeholder="New card name" hidden>`}
+function editExp(id,draft){const x=id?get(id):draft;
+  sheet(`<form id="edF" style="display:grid;gap:12px"><h2>${id?'Expense':'New expense'}</h2>
+  ${imgTag(x,'photo','Receipt')}${id&&x.photoKey?`<button type="button" class="btn ghost sm" data-act="sharePhoto" data-id="${esc(id)}">Share receipt photo</button>`:''}
+  <p class="note" id="readSt">${x._reading?'Claude is reading the receipt…':''}</p>
+  <div class="two"><label>Date<input type="date" name="date" value="${esc(x.date||ds(new Date()))}"></label><label>Amount<input name="amount" inputmode="decimal" value="${esc(x.amount??'')}" placeholder="0.00"></label></div>
+  <label>Merchant / description<input name="merchant" value="${esc(x.merchant||'')}"></label>
+  ${cardSelect(x.card)}
+  <label>Event / occasion<input name="occasion" value="${esc(x.occasion||'')}" placeholder="Client lunch, site visit…"></label>
+  <label>Who was it with<input name="attendees" value="${esc(x.attendees||'')}"></label>
+  <label>Notes<textarea name="notes" rows="3">${esc(x.notes||'')}</textarea></label>
+  <div class="acts">${id?`<button type="button" class="btn ghost" data-act="delItem" data-id="${esc(id)}">Delete</button>`:'<span></span>'}<div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn" id="saveB">Save</button></div></div></form>`);
+  const sel=$('[name=card]');sel.onchange=()=>{$('[name=newCard]').hidden=sel.value!=='__new';if(sel.value==='__new')$('[name=newCard]').focus()};
+  $('#edF').onsubmit=async e=>{e.preventDefault();const f=e.target;let card=f.card.value;
+    if(card==='__new'){card=f.newCard.value.trim();if(card&&!(S.settings.cards||[]).includes(card))await put('settings',{...S.settings,cards:[...(S.settings.cards||[]),card]})}
+    const base=id?{...x}:{kind:'expense',createdAt:Date.now(),photoKey:''};delete base._preview;delete base._reading;
+    if(!id&&x._up){$('#saveB').disabled=true;$('#readSt').textContent='Finishing photo upload…';const r=await x._up;base.photoKey=r.key||''}
+    const amt=parseFloat(String(f.amount.value).replace(/[^0-9.\-]/g,''));
+    put(id||nid(),{...base,date:f.date.value,amount:isNaN(amt)?'':Math.round(amt*100)/100,merchant:f.merchant.value.trim(),card,occasion:f.occasion.value.trim(),attendees:f.attendees.value.trim(),notes:f.notes.value.trim()});close();toast('Expense saved')}}
+
+function editCon(id,draft){const c=id?get(id):draft;
+  sheet(`<form id="edF" style="display:grid;gap:12px"><h2>${id?'Contact':'New contact'}</h2>
+  ${imgTag(c,'photo','Business card')}
+  <p class="note" id="readSt">${c._reading?'Claude is reading the card…':''}</p>
+  ${CC.map(([k,l])=>k==='type'?`<label>${esc(l)}<select name="type">${TYPES.map(t=>`<option value="${esc(t)}" ${t===(c.type||'')?'selected':''}>${t||'Choose…'}</option>`).join('')}${c.type&&!TYPES.includes(c.type)?`<option selected>${esc(c.type)}</option>`:''}</select></label>`:k==='notes'||k==='address'?`<label>${esc(l)}<textarea name="${k}" rows="2">${esc(c[k]||'')}</textarea></label>`:`<label>${esc(l)}<input name="${k}" value="${esc(c[k]||'')}" ${k==='email'?'type="email"':k==='phone'?'type="tel"':''}></label>`).join('')}
+  <div class="acts">${id?`<button type="button" class="btn ghost" data-act="delItem" data-id="${esc(id)}">Delete</button>`:'<span></span>'}<div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn" id="saveB">Save</button></div></div></form>`);
+  $('#edF').onsubmit=async e=>{e.preventDefault();const f=e.target;const base=id?{...c}:{kind:'contact',createdAt:Date.now(),photoKey:''};delete base._preview;delete base._reading;
+    if(!id&&c._up){$('#saveB').disabled=true;$('#readSt').textContent='Finishing photo upload…';const r=await c._up;base.photoKey=r.key||''}
+    const v={...base};for(const[k]of CC)v[k]=f[k].value.trim();put(id||nid(),v);close();toast('Contact saved')}}
+
+/* ---------- photos + Claude reading ---------- */
+async function shrink(file,max,q){const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
+  const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return{blob:await new Promise(r=>c.toBlob(r,'image/jpeg',q)),data:max<=800?c.toDataURL('image/jpeg',q):''}}finally{URL.revokeObjectURL(u)}}
+async function store(file){try{const{blob}=await shrink(file,1600,.82);const key='p'+nid();if(idb)await rq(os('photos','readwrite').put(blob,key));urls[key]=URL.createObjectURL(blob);return{key}}catch(e){toast('Couldn’t save the photo');return{}}}
+const b64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
+async function askClaude(prompt,blob){const k=S.settings.apiKey;if(!k)throw{code:'nokey'};const content=[];
+  if(blob)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(blob)}});content.push({type:'text',text:prompt});
+  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.settings.model||DEF.model,max_tokens:1500,messages:[{role:'user',content}]})})}catch(e){throw{code:'offline'}}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw{code:r.status===401?'badkey':r.status===429||r.status===529?'rate_limited':r.status===400&&/credit/i.test(j?.error?.message||'')?'credit':'api',message:j?.error?.message||''};
+  return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
+const aiErr=e=>({nokey:'No API key set',badkey:'Your API key was rejected, check it in Settings',rate_limited:'Claude is busy, try again in a minute',credit:'Your Anthropic account is out of credit',offline:'No internet connection'}[e&&e.code]||'Claude couldn’t answer');
+async function readImage(file,instr){if(!hasAI())return null;try{const{blob}=await shrink(file,1600,.85);return pj(await askClaude(instr,blob))}catch(e){toast(aiErr(e));return null}}
+function fill(map){for(const k in map){const el=document.querySelector(`#edF [name="${k}"]`);if(!el||map[k]==null||map[k]==='')continue;if(el.tagName==='SELECT'){const o=[...el.options].find(o=>o.value.toLowerCase()===String(map[k]).toLowerCase());if(o&&!el.value)el.value=o.value}else if(!el.value||el.dataset.auto)el.value=map[k]}}
+async function onReceipt(file){const prev=URL.createObjectURL(file);const draft={_preview:prev,_reading:hasAI(),_up:store(file),date:''};editExp(null,draft);
+  const d=$('[name=date]');if(d)d.dataset.auto='1';
+  const j=await readImage(file,`Read this receipt. Reply with JSON only: {"date":"YYYY-MM-DD","merchant":"store or restaurant name","amount":total charged as a number including tip if written,"card":"last 4 digits or card brand if printed, else empty"}. Use empty strings for anything you can't read.`);
+  const st=$('#readSt');if(!st)return;if(!j){st.textContent=hasAI()?'Couldn’t read it automatically, fill in the details.':'Fill in the details (add an API key in Settings to have Claude read it).';return}
+  st.textContent='Filled in from the receipt. Check it over.';if(j.amount!=null)j.amount=String(j.amount).replace(/[^0-9.]/g,'');
+  const cs=S.settings.cards||[];const cm=j.card&&cs.find(c=>c.toLowerCase().includes(String(j.card).toLowerCase())||String(j.card).length===4&&c.includes(j.card));fill({date:j.date,merchant:j.merchant,amount:j.amount,card:cm||''})}
+async function onCard(file){const prev=URL.createObjectURL(file);editCon(null,{_preview:prev,_reading:hasAI(),_up:store(file)});
+  const j=await readImage(file,`Read this business card. Reply with JSON only, keys: ${JSON.stringify(Object.fromEntries(CC.map(([k,l])=>[k,l])))}. Put the value for each key; "type" must be one of Owner, GC, MC, Engineer or empty (GC = general contractor, MC = mechanical contractor, Engineer = engineering/design firm, Owner = building owner/developer); "website" from the card or the email domain; "address" on one line; leave "notes" and "jobs" empty. Empty string for anything not on the card.`);
+  const st=$('#readSt');if(!st)return;if(!j){st.textContent=hasAI()?'Couldn’t read it automatically, fill in the details.':'Fill in the details (add an API key in Settings to have Claude read it).';return}st.textContent='Filled in from the card. Check it over.';fill(j)}
+
+/* ---------- command box ---------- */
+async function runCmd(text){const btn=$('#cmdGo');
+  if(!hasAI()){preview([{type:'task',title:text,notes:'',reminders:[]}],'Add your API key in Settings so Claude can understand commands. For now this is a plain task.');return}
+  btn.disabled=true;btn.textContent='Thinking…';
+  const now=new Date(),s=S.settings;
+  const prompt=`You turn spoken commands into items for a personal organizer. Right now it is ${now.toLocaleString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})} (local time, today is ${ds(now)}).
+Reply with JSON only: {"actions":[...]}. Each action is one of:
+{"type":"task","title":"","notes":"","reminders":["YYYY-MM-DDTHH:mm"]}
+{"type":"event","title":"","start":"YYYY-MM-DDTHH:mm","end":"YYYY-MM-DDTHH:mm","allDay":false,"location":"","notes":"","reminders":["YYYY-MM-DDTHH:mm"]}
+Rules:
+- To-dos and "remind me to..." are tasks. "Remind me" means add a reminder at that time. A plain to-do with no time gets an empty reminders list.
+- Several to-dos in one sentence become separate tasks ("add do expenses and estimate aws" = 2 tasks: "Do expenses", "Estimate AWS").
+- Appointments, meetings, flights, calls at a set date are events. If no time is given the event is allDay true with start T00:00 and end the same day T23:59. Timed events last 1 hour unless said.
+- "night before" = ${s.night} the previous day. "morning of" = ${s.morning} that day. A day with no time = ${s.dflt}. "tomorrow" means ${ds(addD(now,1))}.
+- If a month and day without a year has already passed this year, use next year.
+- If a due date is mentioned for a task without asking for a reminder, put "Due M/D" in notes instead.
+- Titles short, clear, capitalized. Never invent details.
+Command: ${JSON.stringify(text)}`;
+  try{const j=pj(await askClaude(prompt));preview(Array.isArray(j.actions)?j.actions:[])}
+  catch(e){preview([{type:'task',title:text,notes:'',reminders:[]}],(e&&e.code?aiErr(e):'Couldn’t understand that')+'. Saving as a plain task.')}
+  finally{const b=$('#cmdGo');if(b){b.disabled=false;b.textContent='Add'}}}
+function clean(a){const r=(a.reminders||[]).filter(x=>pd(x)).map(x=>dts(pd(x)));
+  if(a.type==='event'){if(!pd(a.start))return null;return{kind:'event',title:String(a.title||'Event').trim(),start:dts(pd(a.start)),end:pd(a.end)?dts(pd(a.end)):'',allDay:!!a.allDay,location:String(a.location||''),notes:String(a.notes||''),reminders:r,createdAt:Date.now()}}
+  return{kind:'task',title:String(a.title||'').trim()||'Task',notes:String(a.notes||''),reminders:r,done:false,createdAt:Date.now()}}
+let pendingActs=[];
+function preview(acts,msg){pendingActs=acts.map(clean).filter(Boolean);
+  if(!pendingActs.length){toast('Nothing to add from that');return}
+  const desc=v=>v.kind==='event'?`Event · ${v.allDay?fD(pd(v.start)):fDT(pd(v.start))}`:'Task'+(v.notes?' · '+v.notes:'');
+  sheet(`<h2>Add these?</h2>${msg?`<p class="note">${esc(msg)}</p>`:''}<div class="list">${pendingActs.map((v,k)=>`<label class="pv"><input type="checkbox" data-k="${k}" checked><span style="display:grid;gap:3px"><span class="rt" style="color:var(--ink)">${esc(v.title)}</span><span class="rn">${esc(desc(v))}</span>${v.reminders.length?`<span class="chips">${v.reminders.map(r=>`<span class="chip">${esc(fDT(pd(r)))}</span>`).join('')}</span>`:''}</span></label>`).join('')}</div>
+  <p class="note">You can edit any of these after saving.</p>
+  <div class="acts"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="saveActs">Save</button></div>`)}
+function saveActs(){const keep=[...document.querySelectorAll('.pv input')].filter(x=>x.checked).map(x=>pendingActs[+x.dataset.k]);
+  keep.forEach((v,k)=>put(nid()+k,{...v,createdAt:Date.now()+k}));close();const c=$('#cmd');if(c)c.value='';
+  const n=keep.filter(v=>v.kind==='event'||v.reminders.length).length;
+  if(n)toast(`Saved. ${n} item${n>1?'s':''} to send to iPhone`,'Send now',syncFlow);else toast('Saved')}
+
+/* ---------- iPhone sync ---------- */
+const evKey=i=>JSON.stringify([i.title,i.start,i.end,!!i.allDay,i.location||''])
+function payload(){const now=new Date(),out=[],touched=[];
+  for(const i of S.items){if(i.kind!=='task'&&i.kind!=='event')continue;if(i.done)continue;const sent=i.sent||[];let hit=false;
+    for(const r of i.reminders||[]){const d=pd(r);if(!d||d<=now||sent.includes(r))continue;let title=i.title;if(i.kind==='event'){const s=pd(i.start);title+=' ('+(i.allDay?fD(s):fDT(s))+')'}
+      out.push({type:'reminder',title,notes:i.notes||'',due:scD(d)});hit=true}
+    if(i.kind==='event'&&i.sentEv!==evKey(i)){const s=pd(i.start);if(s&&(pd(i.end)||s)>=sod(now)){const e=i.allDay?at(pd(i.end)||s,'23:59'):(pd(i.end)||new Date(s.getTime()+3600e3));
+      out.push({type:'event',title:i.title,start:scD(i.allDay?sod(s):s),end:scD(e),allDay:!!i.allDay,location:i.location||'',notes:i.notes||''});hit=true}}
+    if(hit)touched.push(i)}
+  return{out,touched}}
+function syncFlow(){const{out,touched}=payload();
+  if(!out.length){toast('Nothing new to send');return}
+  const json=JSON.stringify({items:out});const name=encodeURIComponent(S.settings.shortcut);
+  sheet(`<h2>Send to iPhone</h2><p class="note">${out.filter(o=>o.type==='reminder').length} reminder(s) to iOS Reminders, ${out.filter(o=>o.type==='event').length} event(s) to Outlook.</p>
+  <button class="btn" id="cpB">1. Copy</button>
+  <a class="btn ghost" id="runB" href="shortcuts://run-shortcut?name=${esc(name)}">2. Run “${esc(S.settings.shortcut)}”</a>
+  <p class="note">If step 2 doesn’t open Shortcuts, open the Shortcuts app and tap it yourself. Haven’t built it yet? See <a href="#setup" data-act="close" style="color:var(--pink)">Settings</a>.</p>
+  <button class="btn ghost" id="mkB">3. Mark as sent</button>`);
+  $('#cpB').onclick=()=>{navigator.clipboard.writeText(json).then(()=>{$('#cpB').textContent='Copied ✓'},()=>toast('Copy was blocked, try again'))};
+  $('#mkB').onclick=()=>{for(const i of touched){const fut=(i.reminders||[]).filter(r=>pd(r)>new Date()||(i.sent||[]).includes(r));const v={...i,sent:[...new Set([...(i.sent||[]),...fut])]};if(i.kind==='event')v.sentEv=evKey(i);put(i.id,v)}close();toast('Marked as sent')}}
+function icsFor(e){const f=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;const fx=s=>String(s||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const s=pd(e.start),en=pd(e.end)||new Date(s.getTime()+3600e3);const st=new Date();
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Organizer//EN','BEGIN:VEVENT','UID:'+e.id+'@organizer','DTSTAMP:'+f(st),e.allDay?'DTSTART;VALUE=DATE:'+ds(s).replace(/-/g,''):'DTSTART:'+f(s),e.allDay?'DTEND;VALUE=DATE:'+ds(addD(s,1)).replace(/-/g,''):'DTEND:'+f(en),'SUMMARY:'+fx(e.title)];
+  if(e.location)L.push('LOCATION:'+fx(e.location));if(e.notes)L.push('DESCRIPTION:'+fx(e.notes));
+  for(const r of rems(e)){const m=Math.round((s-r)/60000);L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+fx(e.title),'TRIGGER:'+(m>=0?'-':'')+'PT'+Math.abs(m)+'M','END:VALARM')}
+  L.push('END:VEVENT','END:VCALENDAR');return L.join('\r\n')}
+
+/* ---------- exports ---------- */
+const csvQ=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+async function save(filename,data,type){const blob=data instanceof Blob?data:new Blob([data],{type:type||'text/plain'});
+  try{const file=new File([blob],filename,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
+function conCsv(){const all=kind('contact').sort((a,b)=>a.createdAt-b.createdAt);return[CC.map(c=>csvQ(c[1])).join(','),...all.map(c=>CC.map(([k])=>csvQ(c[k])).join(','))].join('\r\n')}
+function expCsv(){const all=kind('expense').sort((a,b)=>(a.date||'').localeCompare(b.date||''));const H=['Date','Merchant / Description','Amount','Card','Occasion','With','Notes','Receipt photo'];
+  return[H.join(','),...all.map(e=>[e.date,e.merchant,e.amount,e.card,e.occasion,e.attendees,e.notes,e.photoKey?'Yes':'No'].map(csvQ).join(','))].join('\r\n')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='close'){if(b.tagName!=='A')e.preventDefault();close();return}
+  if(a==='toggle'){const t=get(id);if(!t)return;const done=!t.done;put(id,{...t,done,completedAt:done?Date.now():null});if(done)toast('Completed','Undo',()=>put(id,{...t,done:false,completedAt:null}));return}
+  if(a==='editTask')return editTask(id);if(a==='editEvent')return editEvent(id);if(a==='editExp')return editExp(id);if(a==='editCon')return editCon(id);
+  if(a==='newTaskRem'){const s=S.settings;return editTask(null,[dts(at(addD(new Date(),1),s.dflt))])}
+  if(a==='newEvent')return editEvent(null,S.view==='calendar'?S.sel:null);
+  if(a==='showDone'){S.showDone=!S.showDone;return render()}
+  if(a==='rmRem'){b.closest('.rem').remove();return}
+  if(a==='delItem'){if(b.dataset.sure){del(id);close();toast('Deleted');return}b.dataset.sure='1';b.textContent='Tap again to delete';b.style.color='var(--pink)';return}
+  if(a==='day'){S.sel=b.dataset.d;return render()}
+  if(a==='mon'){S.month=new Date(S.month.getFullYear(),S.month.getMonth()+ +b.dataset.n,1);return render()}
+  if(a==='sync')return syncFlow();if(a==='saveActs')return saveActs();
+  if(a==='snapExp')return $('#fileExp').click();if(a==='snapCon')return $('#fileCon').click();
+  if(a==='ics'){const ev=get(id);if(ev)save((ev.title||'event').replace(/[^\w ]+/g,'').trim().replace(/\s+/g,'-')+'.ics',icsFor(ev),'text/calendar');return}
+  if(a==='conCsv')return save('contacts.csv',conCsv(),'text/csv');if(a==='expCsv')return save('expenses.csv',expCsv(),'text/csv');
+  if(a==='sharePhoto'){const it=get(id);if(it&&it.photoKey&&idb)rq(os('photos').get(it.photoKey)).then(b=>b&&save((it.merchant||'receipt').replace(/[^\w ]+/g,'').trim().replace(/\s+/g,'-')+'-'+(it.date||'')+'.jpg',b,'image/jpeg'));return}
+  if(a==='backup')return backupFlow();if(a==='testKey')return testKey();
+  if(a==='conCopy'){const all=kind('contact').sort((x,y)=>x.createdAt-y.createdAt);if(!all.length)return toast('No contacts yet');const t=all.map(c=>CC.map(([k])=>String(c[k]||'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');navigator.clipboard.writeText(t).then(()=>toast(`Copied ${all.length} row${all.length>1?'s':''}. Paste into Excel under your headers`),()=>toast('Copy was blocked'));return}
+});
+document.addEventListener('submit',e=>{const f=e.target;
+  if(f.id==='cmdF'){e.preventDefault();const t=$('#cmd').value.trim();if(t)runCmd(t);return}
+  if(f.id==='addF'){e.preventDefault();const t=$('#addT').value.trim();if(!t)return;put(nid(),{kind:'task',title:t,notes:'',reminders:[],done:false,createdAt:Date.now()});$('#addT').value='';return}
+  if(f.id==='setF'){e.preventDefault();const v={...S.settings};for(const k of['shortcut','list','night','morning','dflt','model'])v[k]=f[k].value.trim()||DEF[k];v.apiKey=f.apiKey.value.trim();v.cards=[...new Set(f.cards.value.split('\n').map(x=>x.trim()).filter(Boolean))];put('settings',v);toast('Preferences saved')}});
+document.addEventListener('keydown',e=>{if(e.target.id==='cmd'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cmdF').requestSubmit()}});
+$('#fileExp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)onReceipt(f)};
+$('#fileCon').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)onCard(f)};
+document.addEventListener('change',e=>{if(e.target.id==='restoreF'){const f=e.target.files[0];e.target.value='';if(f)restore(f)}});
+function route(){const h=location.hash.slice(1);S.view=['home','tasks','reminders','calendar','expenses','contacts','setup'].includes(h)?h:'home';close();render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+setInterval(()=>{if(!$('#sheet').innerHTML&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')render()},60000);
+
+/* ---------- boot ---------- */
+route();
+(async()=>{try{idb=await openDB();await loadAll()}catch(e){idb=null;toast('This browser can’t save data, use Safari')}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  render();
+  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
